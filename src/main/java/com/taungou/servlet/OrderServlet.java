@@ -1,5 +1,7 @@
 package com.taungou.servlet;
 
+import com.taungou.constant.Constants;
+import com.taungou.constant.PageResult;
 import com.taungou.entity.Order;
 import com.taungou.entity.User;
 import com.taungou.service.OrderService;
@@ -10,7 +12,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
-import java.util.List;
 
 @WebServlet("/order")
 public class OrderServlet extends HttpServlet {
@@ -27,8 +28,24 @@ public class OrderServlet extends HttpServlet {
             return;
         }
 
-        List<Order> orders = orderService.findByUserId(user.getId());
-        req.setAttribute("orders", orders);
+        int pageNum = Constants.DEFAULT_PAGE_NUM;
+        int pageSize = Constants.PAGE_SIZE;
+        
+        String pageNumStr = req.getParameter("page");
+        if (pageNumStr != null && !pageNumStr.trim().isEmpty()) {
+            try {
+                pageNum = Integer.parseInt(pageNumStr);
+                if (pageNum < 1) pageNum = Constants.DEFAULT_PAGE_NUM;
+            } catch (NumberFormatException e) {
+                pageNum = Constants.DEFAULT_PAGE_NUM;
+            }
+        }
+
+        PageResult<Order> pageResult = orderService.findByUserIdWithPage(user.getId(), pageNum, pageSize);
+        req.setAttribute("pageResult", pageResult);
+        req.setAttribute("orders", pageResult.getData());
+        req.setAttribute("currentPage", pageNum);
+        req.setAttribute("pageSize", pageSize);
         req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
     }
 

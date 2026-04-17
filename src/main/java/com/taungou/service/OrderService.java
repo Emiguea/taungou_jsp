@@ -1,5 +1,7 @@
 package com.taungou.service;
 
+import com.taungou.constant.Constants;
+import com.taungou.constant.PageResult;
 import com.taungou.dao.OrderDao;
 import com.taungou.dao.OrderDaoImpl;
 import com.taungou.dao.ProductDao;
@@ -14,6 +16,27 @@ import java.util.List;
 public class OrderService {
     private OrderDao orderDao = new OrderDaoImpl();
     private ProductDao productDao = new ProductDaoImpl();
+    
+    public PageResult<Order> findByUserIdWithPage(int userId, int pageNum, int pageSize) {
+        int offset = (pageNum - 1) * pageSize;
+        List<Order> orders = orderDao.findByUserIdWithPage(userId, offset, pageSize);
+        int totalCount = orderDao.countByUserId(userId);
+        return new PageResult<>(orders, pageNum, pageSize, totalCount);
+    }
+    
+    public PageResult<Order> findByMerchantIdWithPage(int merchantId, int pageNum, int pageSize) {
+        int offset = (pageNum - 1) * pageSize;
+        List<Order> orders = orderDao.findByMerchantIdWithPage(merchantId, offset, pageSize);
+        int totalCount = orderDao.countByMerchantId(merchantId);
+        return new PageResult<>(orders, pageNum, pageSize, totalCount);
+    }
+    
+    public PageResult<Order> findAllWithPage(int pageNum, int pageSize) {
+        int offset = (pageNum - 1) * pageSize;
+        List<Order> orders = orderDao.findAllWithPage(offset, pageSize);
+        int totalCount = orderDao.countAll();
+        return new PageResult<>(orders, pageNum, pageSize, totalCount);
+    }
 
     public String createOrder(int userId, int productId, int quantity) {
         Product product = productDao.findById(productId);
@@ -30,7 +53,7 @@ public class OrderService {
         order.setQuantity(quantity);
         order.setPrice(product.getPrice());
         order.setTotalPrice(product.getPrice().multiply(new BigDecimal(quantity)));
-        order.setStatus(0);
+        order.setStatus(Constants.OrderStatus.PENDING);
 
         boolean orderCreated = orderDao.addOrder(order);
         if (orderCreated) {
@@ -61,7 +84,7 @@ public class OrderService {
 
     public boolean payOrder(int id) {
         Order order = orderDao.findById(id);
-        if (order == null || order.getStatus() != 0) {
+        if (order == null || order.getStatus() != Constants.OrderStatus.PENDING) {
             return false;
         }
 
@@ -75,18 +98,18 @@ public class OrderService {
 
     public boolean cancelOrder(int id) {
         Order order = orderDao.findById(id);
-        if (order == null || order.getStatus() != 0) {
+        if (order == null || order.getStatus() != Constants.OrderStatus.PENDING) {
             return false;
         }
-        return orderDao.updateStatus(id, 3);
+        return orderDao.updateStatus(id, Constants.OrderStatus.CANCELLED);
     }
 
     public boolean completeOrder(int id) {
         Order order = orderDao.findById(id);
-        if (order == null || order.getStatus() != 1) {
+        if (order == null || order.getStatus() != Constants.OrderStatus.PAID) {
             return false;
         }
-        return orderDao.updateStatus(id, 2);
+        return orderDao.updateStatus(id, Constants.OrderStatus.COMPLETED);
     }
 
     public boolean delete(int id) {

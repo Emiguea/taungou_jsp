@@ -14,4 +14,13 @@ public interface OrderDao {
     boolean updateStatus(int id, int status);
     boolean updatePayTime(int id);
     boolean delete(int id);
+    
+    int countByUserId(int userId);
+    List<Order> findByUserIdWithPage(int userId, int offset, int pageSize);
+    
+    int countByMerchantId(int merchantId);
+    List<Order> findByMerchantIdWithPage(int merchantId, int offset, int pageSize);
+    
+    int countAll();
+    List<Order> findAllWithPage(int offset, int pageSize);
 }

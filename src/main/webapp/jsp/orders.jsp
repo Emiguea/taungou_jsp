@@ -336,9 +336,15 @@
             box-shadow: 0 4px 12px rgba(255, 80, 0, 0.3);
         }
 
-        .btn-primary:hover {
+        .btn-primary:hover:not(:disabled) {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(255, 80, 0, 0.4);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
         }
 
         .btn-secondary {
@@ -347,9 +353,14 @@
             border: 1px solid #ddd;
         }
 
-        .btn-secondary:hover {
+        .btn-secondary:hover:not(:disabled) {
             border-color: #ff5000;
             color: #ff5000;
+        }
+
+        .btn-secondary:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
         }
 
         .btn-success {
@@ -357,8 +368,13 @@
             color: #fff;
         }
 
-        .btn-success:hover {
+        .btn-success:hover:not(:disabled) {
             background: #4caf50;
+        }
+
+        .btn-success:disabled {
+            background: #ccc;
+            cursor: not-allowed;
         }
 
         .empty-state {
@@ -469,6 +485,101 @@
         .login-btn:hover {
             background: linear-gradient(135deg, #ff6b81, #ff5000) !important;
         }
+
+        .pagination-wrapper {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pagination-info {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .pagination-info strong {
+            color: #ff5000;
+            font-weight: 600;
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pagination a, .pagination span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 36px;
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .pagination a {
+            color: #666;
+            background: #f5f5f5;
+            text-decoration: none;
+        }
+
+        .pagination a:hover {
+            background: #fff5f0;
+            color: #ff5000;
+        }
+
+        .pagination .page-active {
+            background: linear-gradient(135deg, #ff5000, #ff6b81);
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .pagination .page-disabled {
+            color: #ccc;
+            background: #fafafa;
+            cursor: not-allowed;
+        }
+
+        .pagination .page-ellipsis {
+            color: #999;
+            cursor: default;
+        }
+
+        .btn-loading {
+            position: relative;
+            pointer-events: none;
+        }
+
+        .btn-loading::before {
+            content: '';
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .action-form {
+            display: inline;
+        }
     </style>
 </head>
 <body>
@@ -549,7 +660,7 @@
 
         <c:if test="${not empty orders}">
             <c:forEach items="${orders}" var="order">
-                <div class="order-card">
+                <div class="order-card" id="order-${order.id}">
                     <div class="order-header">
                         <div class="order-info">
                             <span class="order-no">订单号：<strong>${order.orderNo}</strong></span>
@@ -594,22 +705,22 @@
                     <div class="order-actions">
                         <c:choose>
                             <c:when test="${order.status == 0}">
-                                <form action="${pageContext.request.contextPath}/order" method="post" style="display:inline;">
+                                <form action="${pageContext.request.contextPath}/order" method="post" class="action-form" onsubmit="return handleAction(this, 'pay', ${order.id})">
                                     <input type="hidden" name="action" value="pay">
                                     <input type="hidden" name="orderId" value="${order.id}">
-                                    <button type="submit" class="btn btn-primary">立即支付</button>
+                                    <button type="submit" class="btn btn-primary" id="btn-pay-${order.id}">立即支付</button>
                                 </form>
-                                <form action="${pageContext.request.contextPath}/order" method="post" style="display:inline;">
+                                <form action="${pageContext.request.contextPath}/order" method="post" class="action-form" onsubmit="return handleAction(this, 'cancel', ${order.id})">
                                     <input type="hidden" name="action" value="cancel">
                                     <input type="hidden" name="orderId" value="${order.id}">
-                                    <button type="submit" class="btn btn-secondary" onclick="return confirm('确定要取消该订单吗？')">取消订单</button>
+                                    <button type="submit" class="btn btn-secondary" id="btn-cancel-${order.id}" onclick="return confirm('确定要取消该订单吗？')">取消订单</button>
                                 </form>
                             </c:when>
                             <c:when test="${order.status == 1}">
-                                <form action="${pageContext.request.contextPath}/order" method="post" style="display:inline;">
+                                <form action="${pageContext.request.contextPath}/order" method="post" class="action-form" onsubmit="return handleAction(this, 'complete', ${order.id})">
                                     <input type="hidden" name="action" value="complete">
                                     <input type="hidden" name="orderId" value="${order.id}">
-                                    <button type="submit" class="btn btn-success" onclick="return confirm('确定已收到商品吗？')">确认收货</button>
+                                    <button type="submit" class="btn btn-success" id="btn-complete-${order.id}" onclick="return confirm('确定已收到商品吗？')">确认收货</button>
                                 </form>
                             </c:when>
                             <c:when test="${order.status == 2}">
@@ -622,6 +733,48 @@
                     </div>
                 </div>
             </c:forEach>
+
+            <c:if test="${not empty pageResult and pageResult.totalPages > 1}">
+                <div class="pagination-wrapper">
+                    <div class="pagination-info">
+                        共 <strong>${pageResult.totalCount}</strong> 条订单，第 
+                        <strong>${pageResult.pageNum}</strong>/<strong>${pageResult.totalPages}</strong> 页
+                        <c:if test="${pageResult.totalCount > 0}">
+                            ，显示第 <strong>${pageResult.startIndex}</strong>-<strong>${pageResult.endIndex}</strong> 条
+                        </c:if>
+                    </div>
+                    <div class="pagination">
+                        <c:choose>
+                            <c:when test="${pageResult.hasPrevious}">
+                                <a href="${pageContext.request.contextPath}/order?page=${pageResult.pageNum - 1}">上一页</a>
+                            </c:when>
+                            <c:otherwise>
+                                <span class="page-disabled">上一页</span>
+                            </c:otherwise>
+                        </c:choose>
+
+                        <c:forEach items="${pageResult.pageNumbers}" var="pageNum">
+                            <c:choose>
+                                <c:when test="${pageNum == pageResult.pageNum}">
+                                    <span class="page-active">${pageNum}</span>
+                                </c:when>
+                                <c:otherwise>
+                                    <a href="${pageContext.request.contextPath}/order?page=${pageNum}">${pageNum}</a>
+                                </c:otherwise>
+                            </c:choose>
+                        </c:forEach>
+
+                        <c:choose>
+                            <c:when test="${pageResult.hasNext}">
+                                <a href="${pageContext.request.contextPath}/order?page=${pageResult.pageNum + 1}">下一页</a>
+                            </c:when>
+                            <c:otherwise>
+                                <span class="page-disabled">下一页</span>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </div>
+            </c:if>
         </c:if>
 
         <c:if test="${empty orders}">
@@ -641,5 +794,58 @@
             </div>
         </div>
     </div>
+
+    <script>
+        var processingOrders = {};
+
+        function handleAction(form, action, orderId) {
+            if (processingOrders[orderId]) {
+                return false;
+            }
+
+            var btnId = 'btn-' + action + '-' + orderId;
+            var btn = document.getElementById(btnId);
+            
+            if (btn) {
+                processingOrders[orderId] = true;
+                
+                var originalText = btn.innerText;
+                var loadingText = '';
+                
+                switch(action) {
+                    case 'pay': loadingText = '支付中...'; break;
+                    case 'cancel': loadingText = '取消中...'; break;
+                    case 'complete': loadingText = '确认中...'; break;
+                }
+                
+                btn.innerText = loadingText;
+                btn.disabled = true;
+                btn.classList.add('btn-loading');
+            }
+            
+            return true;
+        }
+
+        (function() {
+            var pageSize = 10;
+            var defaultPage = 1;
+            
+            var Constants = {
+                OrderStatus: {
+                    PENDING: 0,
+                    PAID: 1,
+                    COMPLETED: 2,
+                    CANCELLED: 3
+                },
+                UserRole: {
+                    USER: 0,
+                    MERCHANT: 1,
+                    ADMIN: 2
+                }
+            };
+            
+            window.OrderConstants = Constants;
+        })();
+    </script>
 </body>
 </html>

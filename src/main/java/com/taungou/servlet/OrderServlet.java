@@ -1,0 +1,124 @@
+package com.taungou.servlet;
+
+import com.taungou.entity.Order;
+import com.taungou.entity.User;
+import com.taungou.service.OrderService;
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+import java.io.IOException;
+import java.util.List;
+
+@WebServlet("/order")
+public class OrderServlet extends HttpServlet {
+    private OrderService orderService = new OrderService();
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
+        HttpSession session = req.getSession(false);
+        User user = (User) (session != null ? session.getAttribute("user") : null);
+
+        if (user == null) {
+            resp.sendRedirect(req.getContextPath() + "/jsp/login.jsp");
+            return;
+        }
+
+        List<Order> orders = orderService.findByUserId(user.getId());
+        req.setAttribute("orders", orders);
+        req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
+        HttpSession session = req.getSession(false);
+        User user = (User) (session != null ? session.getAttribute("user") : null);
+
+        if (user == null) {
+            resp.sendRedirect(req.getContextPath() + "/jsp/login.jsp");
+            return;
+        }
+
+        String action = req.getParameter("action");
+
+        if ("create".equals(action)) {
+            String productIdStr = req.getParameter("productId");
+            String quantityStr = req.getParameter("quantity");
+
+            try {
+                int productId = Integer.parseInt(productIdStr);
+                int quantity = Integer.parseInt(quantityStr);
+
+                if (quantity <= 0) {
+                    req.setAttribute("error", "购买数量必须大于0");
+                    resp.sendRedirect(req.getContextPath() + "/product?id=" + productId);
+                    return;
+                }
+
+                String orderNo = orderService.createOrder(user.getId(), productId, quantity);
+                if (orderNo != null) {
+                    resp.sendRedirect(req.getContextPath() + "/order");
+                } else {
+                    req.setAttribute("error", "库存不足或商品不存在");
+                    req.getRequestDispatcher("/product?id=" + productId).forward(req, resp);
+                }
+            } catch (NumberFormatException e) {
+                resp.sendRedirect(req.getContextPath() + "/index.jsp");
+            }
+        } else if ("pay".equals(action)) {
+            String orderIdStr = req.getParameter("orderId");
+            try {
+                int orderId = Integer.parseInt(orderIdStr);
+                boolean success = orderService.payOrder(orderId);
+                if (success) {
+                    req.setAttribute("success", "支付成功！");
+                } else {
+                    req.setAttribute("error", "支付失败，库存不足或订单已取消");
+                }
+            } catch (NumberFormatException e) {
+                req.setAttribute("error", "订单号无效");
+            }
+            List<Order> orders = orderService.findByUserId(user.getId());
+            req.setAttribute("orders", orders);
+            req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
+        } else if ("cancel".equals(action)) {
+            String orderIdStr = req.getParameter("orderId");
+            try {
+                int orderId = Integer.parseInt(orderIdStr);
+                boolean success = orderService.cancelOrder(orderId);
+                if (success) {
+                    req.setAttribute("success", "订单已取消");
+                } else {
+                    req.setAttribute("error", "取消订单失败");
+                }
+            } catch (NumberFormatException e) {
+                req.setAttribute("error", "订单号无效");
+            }
+            List<Order> orders = orderService.findByUserId(user.getId());
+            req.setAttribute("orders", orders);
+            req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
+        } else if ("complete".equals(action)) {
+            String orderIdStr = req.getParameter("orderId");
+            try {
+                int orderId = Integer.parseInt(orderIdStr);
+                boolean success = orderService.completeOrder(orderId);
+                if (success) {
+                    req.setAttribute("success", "订单已完成");
+                } else {
+                    req.setAttribute("error", "确认收货失败");
+                }
+            } catch (NumberFormatException e) {
+                req.setAttribute("error", "订单号无效");
+            }
+            List<Order> orders = orderService.findByUserId(user.getId());
+            req.setAttribute("orders", orders);
+            req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
+        } else {
+            doGet(req, resp);
+        }
+    }
+}

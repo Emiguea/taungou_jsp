@@ -84,6 +84,16 @@
         .forum-rules p { margin-bottom: 8px; padding-left: 15px; position: relative; }
         .forum-rules p::before { content: '•'; position: absolute; left: 0; color: #ff5000; }
         .footer { text-align: center; padding: 40px 0; color: #999; font-size: 12px; margin-top: 40px; }
+        .pagination-wrapper { background: white; border-radius: 0 0 12px 12px; padding: 20px; border-top: 1px solid #f5f5f5; display: flex; justify-content: space-between; align-items: center; }
+        .pagination-info { color: #999; font-size: 14px; }
+        .pagination-info strong { color: #ff5000; font-weight: 600; }
+        .pagination { display: flex; align-items: center; gap: 6px; }
+        .pagination a, .pagination span { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 10px; border-radius: 6px; font-size: 13px; transition: all 0.3s ease; }
+        .pagination a { color: #666; background: #f5f5f5; text-decoration: none; }
+        .pagination a:hover { background: #fff5f0; color: #ff5000; }
+        .pagination .page-active { background: linear-gradient(135deg, #ff5000, #ff6600); color: #fff; font-weight: 500; }
+        .pagination .page-disabled { color: #ccc; background: #fafafa; cursor: not-allowed; }
+        .pagination .page-ellipsis { color: #999; cursor: default; }
     </style>
 </head>
 <body>
@@ -180,7 +190,7 @@
                 <div class="messages-list">
                     <div class="messages-header">
                         <h3>📝 全部留言</h3>
-                        <span class="count">共 ${fn:length(messages)} 条</span>
+                        <span class="count">共 <c:choose><c:when test="${not empty pageResult}">${pageResult.totalCount}</c:when><c:otherwise>${fn:length(messages)}</c:otherwise></c:choose> 条</span>
                     </div>
                     <c:if test="${not empty messages}">
                         <c:forEach items="${messages}" var="msg">
@@ -203,6 +213,48 @@
                             <div class="icon">💬</div>
                             <p>暂无留言</p>
                             <p class="hint">快来发表第一条留言吧！</p>
+                        </div>
+                    </c:if>
+                    
+                    <c:if test="${not empty pageResult and pageResult.totalPages > 1}">
+                        <div class="pagination-wrapper">
+                            <div class="pagination-info">
+                                共 <strong>${pageResult.totalCount}</strong> 条留言，第 
+                                <strong>${pageResult.pageNum}</strong>/<strong>${pageResult.totalPages}</strong> 页
+                                <c:if test="${pageResult.totalCount > 0}">
+                                    ，显示第 <strong>${pageResult.startIndex}</strong>-<strong>${pageResult.endIndex}</strong> 条
+                                </c:if>
+                            </div>
+                            <div class="pagination">
+                                <c:choose>
+                                    <c:when test="${pageResult.hasPrevious}">
+                                        <a href="${pageContext.request.contextPath}/message?page=${pageResult.pageNum - 1}">上一页</a>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="page-disabled">上一页</span>
+                                    </c:otherwise>
+                                </c:choose>
+
+                                <c:forEach items="${pageResult.pageNumbers}" var="pageNum">
+                                    <c:choose>
+                                        <c:when test="${pageNum == pageResult.pageNum}">
+                                            <span class="page-active">${pageNum}</span>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <a href="${pageContext.request.contextPath}/message?page=${pageNum}">${pageNum}</a>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </c:forEach>
+
+                                <c:choose>
+                                    <c:when test="${pageResult.hasNext}">
+                                        <a href="${pageContext.request.contextPath}/message?page=${pageResult.pageNum + 1}">下一页</a>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="page-disabled">下一页</span>
+                                    </c:otherwise>
+                                </c:choose>
+                            </div>
                         </div>
                     </c:if>
                 </div>

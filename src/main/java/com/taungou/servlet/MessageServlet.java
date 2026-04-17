@@ -1,5 +1,7 @@
 package com.taungou.servlet;
 
+import com.taungou.constant.Constants;
+import com.taungou.constant.PageResult;
 import com.taungou.entity.Message;
 import com.taungou.entity.User;
 import com.taungou.service.MessageService;
@@ -10,7 +12,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
-import java.util.List;
 
 @WebServlet("/message")
 public class MessageServlet extends HttpServlet {
@@ -18,8 +19,24 @@ public class MessageServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        List<Message> messages = messageService.findAll();
-        req.setAttribute("messages", messages);
+        int pageNum = Constants.DEFAULT_PAGE_NUM;
+        int pageSize = Constants.PAGE_SIZE;
+        
+        String pageNumStr = req.getParameter("page");
+        if (pageNumStr != null && !pageNumStr.trim().isEmpty()) {
+            try {
+                pageNum = Integer.parseInt(pageNumStr);
+                if (pageNum < 1) {
+                    pageNum = Constants.DEFAULT_PAGE_NUM;
+                }
+            } catch (NumberFormatException e) {
+                pageNum = Constants.DEFAULT_PAGE_NUM;
+            }
+        }
+        
+        PageResult<Message> pageResult = messageService.findAllWithPage(pageNum, pageSize);
+        req.setAttribute("pageResult", pageResult);
+        req.setAttribute("messages", pageResult.getData());
         req.getRequestDispatcher("/forum.jsp").forward(req, resp);
     }
 

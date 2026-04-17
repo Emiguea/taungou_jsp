@@ -7,4 +7,7 @@ public interface MessageDao {
     boolean addMessage(Message message);
     List<Message> findAll();
     boolean delete(int id);
+    
+    int countAll();
+    List<Message> findAllWithPage(int offset, int pageSize);
 }

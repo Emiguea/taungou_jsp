@@ -84,4 +84,50 @@ public class MessageDaoImpl implements MessageDao {
         message.setCreateTime(rs.getTimestamp("create_time"));
         return message;
     }
+    
+    @Override
+    public int countAll() {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        int count = 0;
+        try {
+            conn = DBUtil.getConnection();
+            String sql = "SELECT COUNT(*) FROM messages";
+            pstmt = conn.prepareStatement(sql);
+            rs = pstmt.executeQuery();
+            if (rs.next()) {
+                count = rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            DBUtil.close(conn, pstmt, rs);
+        }
+        return count;
+    }
+    
+    @Override
+    public List<Message> findAllWithPage(int offset, int pageSize) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        List<Message> messages = new ArrayList<>();
+        try {
+            conn = DBUtil.getConnection();
+            String sql = "SELECT * FROM messages ORDER BY create_time DESC LIMIT ? OFFSET ?";
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setInt(1, pageSize);
+            pstmt.setInt(2, offset);
+            rs = pstmt.executeQuery();
+            while (rs.next()) {
+                messages.add(mapResultSetToMessage(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            DBUtil.close(conn, pstmt, rs);
+        }
+        return messages;
+    }
 }

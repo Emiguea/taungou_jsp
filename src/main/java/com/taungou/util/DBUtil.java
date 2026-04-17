@@ -35,18 +35,40 @@ public class DBUtil {
     }
 
     public static void close(Connection conn, PreparedStatement pstmt, ResultSet rs) {
-        try {
-            if (rs != null) {
+        if (rs != null) {
+            try {
                 rs.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
             }
-            if (pstmt != null) {
+        }
+        if (pstmt != null) {
+            try {
                 pstmt.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
             }
-            if (conn != null) {
-                conn.close();
+        }
+        if (conn != null) {
+            try {
+                if (!conn.isClosed()) {
+                    conn.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
+        }
+    }
+    
+    public static void closeQuietly(AutoCloseable... resources) {
+        for (AutoCloseable resource : resources) {
+            if (resource != null) {
+                try {
+                    resource.close();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
         }
     }
 }

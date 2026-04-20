@@ -1,6 +1,7 @@
 package com.taungou.dao;
 
 import com.taungou.entity.Order;
+import com.taungou.exception.DatabaseException;
 import com.taungou.util.DBUtil;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,13 +15,11 @@ public class OrderDaoImpl implements OrderDao {
 
     @Override
     public boolean addOrder(Order order) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "INSERT INTO orders (order_no, user_id, merchant_id, product_id, quantity, price, total_price, status, create_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "INSERT INTO orders (order_no, user_id, merchant_id, product_id, quantity, price, total_price, status, create_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setString(1, order.getOrderNo());
             pstmt.setInt(2, order.getUserId());
             pstmt.setInt(3, order.getMerchantId());
@@ -30,213 +29,340 @@ public class OrderDaoImpl implements OrderDao {
             pstmt.setBigDecimal(7, order.getTotalPrice());
             pstmt.setInt(8, order.getStatus());
             pstmt.setTimestamp(9, new Timestamp(System.currentTimeMillis()));
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("创建订单", "插入订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public Order findById(int id) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        Order order = null;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM orders WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, id);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                order = mapResultSetToOrder(rs);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToOrder(rs);
+                }
             }
+            return null;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询订单", "根据ID查询订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return order;
     }
 
     @Override
     public Order findByOrderNo(String orderNo) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        Order order = null;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders WHERE order_no=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM orders WHERE order_no=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setString(1, orderNo);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                order = mapResultSetToOrder(rs);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToOrder(rs);
+                }
             }
+            return null;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询订单", "根据订单号查询失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return order;
     }
 
     @Override
     public List<Order> findByUserId(int userId) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Order> orders = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders WHERE user_id=? ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM orders WHERE user_id=? ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, userId);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                orders.add(mapResultSetToOrder(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    orders.add(mapResultSetToOrder(rs));
+                }
             }
+            return orders;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询订单", "根据用户ID查询订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return orders;
     }
 
     @Override
     public List<Order> findByMerchantId(int merchantId) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Order> orders = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders WHERE merchant_id=? ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM orders WHERE merchant_id=? ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, merchantId);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                orders.add(mapResultSetToOrder(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    orders.add(mapResultSetToOrder(rs));
+                }
             }
+            return orders;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询订单", "根据商家ID查询订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return orders;
     }
 
     @Override
     public List<Order> findByStatus(int status) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Order> orders = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders WHERE status=? ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM orders WHERE status=? ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, status);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                orders.add(mapResultSetToOrder(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    orders.add(mapResultSetToOrder(rs));
+                }
             }
+            return orders;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询订单", "根据状态查询订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return orders;
     }
 
     @Override
     public List<Order> findAll() {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Order> orders = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
-            rs = pstmt.executeQuery();
+        String sql = "SELECT * FROM orders ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            
             while (rs.next()) {
                 orders.add(mapResultSetToOrder(rs));
             }
+            return orders;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询订单列表", "查询所有订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return orders;
     }
 
     @Override
     public boolean updateStatus(int id, int status) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "UPDATE orders SET status=? WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "UPDATE orders SET status=? WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, status);
             pstmt.setInt(2, id);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("更新订单状态", "更新订单状态失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public boolean updatePayTime(int id) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "UPDATE orders SET status=1, pay_time=? WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "UPDATE orders SET status=1, pay_time=? WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setTimestamp(1, new Timestamp(System.currentTimeMillis()));
             pstmt.setInt(2, id);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("支付订单", "更新订单支付时间失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public boolean delete(int id) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "DELETE FROM orders WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "DELETE FROM orders WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, id);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("删除订单", "删除订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
+    }
+
+    @Override
+    public int countByUserId(int userId) {
+        String sql = "SELECT COUNT(*) FROM orders WHERE user_id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setInt(1, userId);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+            
+        } catch (SQLException e) {
+            throw new DatabaseException("统计订单数量", "查询用户订单总数失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
+        }
+    }
+
+    @Override
+    public List<Order> findByUserIdWithPage(int userId, int offset, int pageSize) {
+        List<Order> orders = new ArrayList<>();
+        String sql = "SELECT * FROM orders WHERE user_id=? ORDER BY create_time DESC LIMIT ? OFFSET ?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setInt(1, userId);
+            pstmt.setInt(2, pageSize);
+            pstmt.setInt(3, offset);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    orders.add(mapResultSetToOrder(rs));
+                }
+            }
+            return orders;
+            
+        } catch (SQLException e) {
+            throw new DatabaseException("分页查询订单", "分页查询用户订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
+        }
+    }
+
+    @Override
+    public int countByMerchantId(int merchantId) {
+        String sql = "SELECT COUNT(*) FROM orders WHERE merchant_id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setInt(1, merchantId);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+            
+        } catch (SQLException e) {
+            throw new DatabaseException("统计订单数量", "查询商家订单总数失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
+        }
+    }
+
+    @Override
+    public List<Order> findByMerchantIdWithPage(int merchantId, int offset, int pageSize) {
+        List<Order> orders = new ArrayList<>();
+        String sql = "SELECT * FROM orders WHERE merchant_id=? ORDER BY create_time DESC LIMIT ? OFFSET ?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setInt(1, merchantId);
+            pstmt.setInt(2, pageSize);
+            pstmt.setInt(3, offset);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    orders.add(mapResultSetToOrder(rs));
+                }
+            }
+            return orders;
+            
+        } catch (SQLException e) {
+            throw new DatabaseException("分页查询订单", "分页查询商家订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
+        }
+    }
+
+    @Override
+    public int countAll() {
+        String sql = "SELECT COUNT(*) FROM orders";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+            return 0;
+            
+        } catch (SQLException e) {
+            throw new DatabaseException("统计订单数量", "查询订单总数失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
+        }
+    }
+
+    @Override
+    public List<Order> findAllWithPage(int offset, int pageSize) {
+        List<Order> orders = new ArrayList<>();
+        String sql = "SELECT * FROM orders ORDER BY create_time DESC LIMIT ? OFFSET ?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setInt(1, pageSize);
+            pstmt.setInt(2, offset);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    orders.add(mapResultSetToOrder(rs));
+                }
+            }
+            return orders;
+            
+        } catch (SQLException e) {
+            throw new DatabaseException("分页查询订单", "分页查询所有订单失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
+        }
     }
 
     private Order mapResultSetToOrder(ResultSet rs) throws SQLException {
@@ -253,147 +379,5 @@ public class OrderDaoImpl implements OrderDao {
         order.setCreateTime(rs.getTimestamp("create_time"));
         order.setPayTime(rs.getTimestamp("pay_time"));
         return order;
-    }
-    
-    @Override
-    public int countByUserId(int userId) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        int count = 0;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT COUNT(*) FROM orders WHERE user_id=?";
-            pstmt = conn.prepareStatement(sql);
-            pstmt.setInt(1, userId);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                count = rs.getInt(1);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
-        }
-        return count;
-    }
-    
-    @Override
-    public List<Order> findByUserIdWithPage(int userId, int offset, int pageSize) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        List<Order> orders = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders WHERE user_id=? ORDER BY create_time DESC LIMIT ? OFFSET ?";
-            pstmt = conn.prepareStatement(sql);
-            pstmt.setInt(1, userId);
-            pstmt.setInt(2, pageSize);
-            pstmt.setInt(3, offset);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                orders.add(mapResultSetToOrder(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
-        }
-        return orders;
-    }
-    
-    @Override
-    public int countByMerchantId(int merchantId) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        int count = 0;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT COUNT(*) FROM orders WHERE merchant_id=?";
-            pstmt = conn.prepareStatement(sql);
-            pstmt.setInt(1, merchantId);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                count = rs.getInt(1);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
-        }
-        return count;
-    }
-    
-    @Override
-    public List<Order> findByMerchantIdWithPage(int merchantId, int offset, int pageSize) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        List<Order> orders = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders WHERE merchant_id=? ORDER BY create_time DESC LIMIT ? OFFSET ?";
-            pstmt = conn.prepareStatement(sql);
-            pstmt.setInt(1, merchantId);
-            pstmt.setInt(2, pageSize);
-            pstmt.setInt(3, offset);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                orders.add(mapResultSetToOrder(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
-        }
-        return orders;
-    }
-    
-    @Override
-    public int countAll() {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        int count = 0;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT COUNT(*) FROM orders";
-            pstmt = conn.prepareStatement(sql);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                count = rs.getInt(1);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
-        }
-        return count;
-    }
-    
-    @Override
-    public List<Order> findAllWithPage(int offset, int pageSize) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        List<Order> orders = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM orders ORDER BY create_time DESC LIMIT ? OFFSET ?";
-            pstmt = conn.prepareStatement(sql);
-            pstmt.setInt(1, pageSize);
-            pstmt.setInt(2, offset);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                orders.add(mapResultSetToOrder(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
-        }
-        return orders;
     }
 }

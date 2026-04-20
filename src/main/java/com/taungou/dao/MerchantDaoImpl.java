@@ -1,6 +1,7 @@
 package com.taungou.dao;
 
 import com.taungou.entity.Merchant;
+import com.taungou.exception.DatabaseException;
 import com.taungou.util.DBUtil;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,13 +15,11 @@ public class MerchantDaoImpl implements MerchantDao {
 
     @Override
     public boolean addMerchant(Merchant merchant) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "INSERT INTO merchants (user_id, store_name, description, address, contact, status, create_time) VALUES (?, ?, ?, ?, ?, ?, ?)";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "INSERT INTO merchants (user_id, store_name, description, address, contact, status, create_time) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, merchant.getUserId());
             pstmt.setString(2, merchant.getStoreName());
             pstmt.setString(3, merchant.getDescription());
@@ -28,170 +27,160 @@ public class MerchantDaoImpl implements MerchantDao {
             pstmt.setString(5, merchant.getContact());
             pstmt.setInt(6, merchant.getStatus());
             pstmt.setTimestamp(7, new Timestamp(System.currentTimeMillis()));
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("添加商家", "插入商家申请失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public Merchant findById(int id) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        Merchant merchant = null;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM merchants WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM merchants WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, id);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                merchant = mapResultSetToMerchant(rs);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToMerchant(rs);
+                }
             }
+            return null;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询商家", "根据ID查询商家失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return merchant;
     }
 
     @Override
     public Merchant findByUserId(int userId) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        Merchant merchant = null;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM merchants WHERE user_id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM merchants WHERE user_id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, userId);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                merchant = mapResultSetToMerchant(rs);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToMerchant(rs);
+                }
             }
+            return null;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询商家", "根据用户ID查询商家失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return merchant;
     }
 
     @Override
     public List<Merchant> findAll() {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Merchant> merchants = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM merchants ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
-            rs = pstmt.executeQuery();
+        String sql = "SELECT * FROM merchants ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            
             while (rs.next()) {
                 merchants.add(mapResultSetToMerchant(rs));
             }
+            return merchants;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询商家列表", "查询所有商家失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return merchants;
     }
 
     @Override
     public List<Merchant> findByStatus(int status) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Merchant> merchants = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM merchants WHERE status=? ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM merchants WHERE status=? ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, status);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                merchants.add(mapResultSetToMerchant(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    merchants.add(mapResultSetToMerchant(rs));
+                }
             }
+            return merchants;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("按状态查询商家", "根据状态查询商家失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return merchants;
     }
 
     @Override
     public boolean updateStatus(int id, int status) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "UPDATE merchants SET status=? WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "UPDATE merchants SET status=? WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, status);
             pstmt.setInt(2, id);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("更新商家状态", "更新商家状态失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public boolean update(Merchant merchant) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "UPDATE merchants SET store_name=?, description=?, address=?, contact=? WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "UPDATE merchants SET store_name=?, description=?, address=?, contact=? WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setString(1, merchant.getStoreName());
             pstmt.setString(2, merchant.getDescription());
             pstmt.setString(3, merchant.getAddress());
             pstmt.setString(4, merchant.getContact());
             pstmt.setInt(5, merchant.getId());
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("更新商家", "更新商家信息失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public boolean delete(int id) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "DELETE FROM merchants WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "DELETE FROM merchants WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, id);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("删除商家", "删除商家失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     private Merchant mapResultSetToMerchant(ResultSet rs) throws SQLException {

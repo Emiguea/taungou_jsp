@@ -1,6 +1,7 @@
 package com.taungou.dao;
 
 import com.taungou.entity.Product;
+import com.taungou.exception.DatabaseException;
 import com.taungou.util.DBUtil;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,13 +15,11 @@ public class ProductDaoImpl implements ProductDao {
 
     @Override
     public boolean addProduct(Product product) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "INSERT INTO products (merchant_id, name, description, price, original_price, stock, sold, image, category, status, create_time, end_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "INSERT INTO products (merchant_id, name, description, price, original_price, stock, sold, image, category, status, create_time, end_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, product.getMerchantId());
             pstmt.setString(2, product.getName());
             pstmt.setString(3, product.getDescription());
@@ -33,207 +32,198 @@ public class ProductDaoImpl implements ProductDao {
             pstmt.setInt(10, product.getStatus());
             pstmt.setTimestamp(11, new Timestamp(System.currentTimeMillis()));
             pstmt.setTimestamp(12, product.getEndTime() != null ? new Timestamp(product.getEndTime().getTime()) : null);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("添加商品", "插入商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public Product findById(int id) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
-        Product product = null;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM products WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM products WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, id);
-            rs = pstmt.executeQuery();
-            if (rs.next()) {
-                product = mapResultSetToProduct(rs);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToProduct(rs);
+                }
             }
+            return null;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询商品", "根据ID查询商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return product;
     }
 
     @Override
     public List<Product> findAll() {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Product> products = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM products WHERE status=1 ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
-            rs = pstmt.executeQuery();
+        String sql = "SELECT * FROM products WHERE status=1 ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            
             while (rs.next()) {
                 products.add(mapResultSetToProduct(rs));
             }
+            return products;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("查询商品列表", "查询所有商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return products;
     }
 
     @Override
     public List<Product> findByMerchantId(int merchantId) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Product> products = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM products WHERE merchant_id=? ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM products WHERE merchant_id=? ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, merchantId);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                products.add(mapResultSetToProduct(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    products.add(mapResultSetToProduct(rs));
+                }
             }
+            return products;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("按商家查询商品", "根据商家ID查询商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return products;
     }
 
     @Override
     public List<Product> findByStatus(int status) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Product> products = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM products WHERE status=? ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM products WHERE status=? ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, status);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                products.add(mapResultSetToProduct(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    products.add(mapResultSetToProduct(rs));
+                }
             }
+            return products;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("按状态查询商品", "根据状态查询商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return products;
     }
 
     @Override
     public List<Product> findByCategory(String category) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Product> products = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM products WHERE category=? AND status=1 ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM products WHERE category=? AND status=1 ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setString(1, category);
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                products.add(mapResultSetToProduct(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    products.add(mapResultSetToProduct(rs));
+                }
             }
+            return products;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("按分类查询商品", "根据分类查询商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return products;
     }
 
     @Override
     public List<Product> searchByKeyword(String keyword) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
         List<Product> products = new ArrayList<>();
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "SELECT * FROM products WHERE (name LIKE ? OR description LIKE ?) AND status=1 ORDER BY create_time DESC";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "SELECT * FROM products WHERE (name LIKE ? OR description LIKE ?) AND status=1 ORDER BY create_time DESC";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setString(1, "%" + keyword + "%");
             pstmt.setString(2, "%" + keyword + "%");
-            rs = pstmt.executeQuery();
-            while (rs.next()) {
-                products.add(mapResultSetToProduct(rs));
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    products.add(mapResultSetToProduct(rs));
+                }
             }
+            return products;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, rs);
+            throw new DatabaseException("搜索商品", "根据关键词搜索商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return products;
     }
 
     @Override
     public boolean updateStatus(int id, int status) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "UPDATE products SET status=? WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "UPDATE products SET status=? WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, status);
             pstmt.setInt(2, id);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("更新商品状态", "更新商品状态失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public boolean updateStock(int id, int quantity) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "UPDATE products SET stock=stock-?, sold=sold+? WHERE id=? AND stock>=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "UPDATE products SET stock=stock-?, sold=sold+? WHERE id=? AND stock>=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, quantity);
             pstmt.setInt(2, quantity);
             pstmt.setInt(3, id);
             pstmt.setInt(4, quantity);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("更新库存", "更新商品库存失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public boolean update(Product product) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "UPDATE products SET name=?, description=?, price=?, original_price=?, stock=?, image=?, category=?, end_time=? WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "UPDATE products SET name=?, description=?, price=?, original_price=?, stock=?, image=?, category=?, end_time=? WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setString(1, product.getName());
             pstmt.setString(2, product.getDescription());
             pstmt.setBigDecimal(3, product.getPrice());
@@ -243,34 +233,32 @@ public class ProductDaoImpl implements ProductDao {
             pstmt.setString(7, product.getCategory());
             pstmt.setTimestamp(8, product.getEndTime() != null ? new Timestamp(product.getEndTime().getTime()) : null);
             pstmt.setInt(9, product.getId());
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("更新商品", "更新商品信息失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     @Override
     public boolean delete(int id) {
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        boolean result = false;
-        try {
-            conn = DBUtil.getConnection();
-            String sql = "DELETE FROM products WHERE id=?";
-            pstmt = conn.prepareStatement(sql);
+        String sql = "DELETE FROM products WHERE id=?";
+        
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
             pstmt.setInt(1, id);
+            
             int rows = pstmt.executeUpdate();
-            result = rows > 0;
+            return rows > 0;
+            
         } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            DBUtil.close(conn, pstmt, null);
+            throw new DatabaseException("删除商品", "删除商品失败: " + e.getMessage(), 
+                    e.getSQLState(), e.getErrorCode(), e);
         }
-        return result;
     }
 
     private Product mapResultSetToProduct(ResultSet rs) throws SQLException {

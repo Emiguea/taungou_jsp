@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html;charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -646,7 +647,7 @@
                 <div class="search-dropdown">
                     <div class="search-box">
                         <form action="${pageContext.request.contextPath}/product" method="get" style="display: flex; width: 100%;" id="searchForm">
-                            <input type="text" name="keyword" placeholder="搜索团购商品、商家..." id="searchInput" value="${param.keyword}" autocomplete="off">
+                            <input type="text" name="keyword" placeholder="搜索团购商品、商家..." id="searchInput" value="${fn:escapeXml(safeKeyword.original)}" autocomplete="off">
                             <button type="submit">搜索</button>
                         </form>
                     </div>
@@ -665,7 +666,7 @@
                                     <div class="suggestion-tags">
                                         <c:forEach items="${relatedSearches}" var="related" varStatus="status">
                                             <c:if test="${status.index < 6}">
-                                                <span class="suggestion-tag related" onclick="searchFor('${related}')">${related}</span>
+                                                <span class="suggestion-tag related" data-keyword="${fn:escapeXml(related)}">${fn:escapeXml(related)}</span>
                                             </c:if>
                                         </c:forEach>
                                     </div>
@@ -676,12 +677,12 @@
                                 <div class="suggestion-group">
                                     <div class="suggestion-title">
                                         <span>📋 搜索历史</span>
-                                        <span class="clear-history-btn" onclick="clearSearchHistory()">清空历史</span>
+                                        <span class="clear-history-btn" id="clearHistoryBtn">清空历史</span>
                                     </div>
                                     <div class="suggestion-tags">
                                         <c:forEach items="${searchHistory}" var="history" varStatus="status">
                                             <c:if test="${status.index < 8}">
-                                                <span class="suggestion-tag history" onclick="searchFor('${history}')">${history}</span>
+                                                <span class="suggestion-tag history" data-keyword="${fn:escapeXml(history)}">${fn:escapeXml(history)}</span>
                                             </c:if>
                                         </c:forEach>
                                     </div>
@@ -696,7 +697,7 @@
                                     <div class="suggestion-tags">
                                         <c:forEach items="${hotSearches}" var="hot" varStatus="status">
                                             <c:if test="${status.index < 8}">
-                                                <span class="suggestion-tag hot" onclick="searchFor('${hot}')">${hot}</span>
+                                                <span class="suggestion-tag hot" data-keyword="${fn:escapeXml(hot)}">${fn:escapeXml(hot)}</span>
                                             </c:if>
                                         </c:forEach>
                                     </div>
@@ -713,10 +714,10 @@
                             <span class="hot-search-label">🔥 热搜:</span>
                             <c:forEach items="${hotSearches}" var="hot" varStatus="status">
                                 <c:if test="${status.index < 5}">
-                                    <a href="${pageContext.request.contextPath}/product?keyword=${hot}" class="hot-search-link">
+                                    <a href="${pageContext.request.contextPath}/product?keyword=${fn:escapeXml(hot)}" class="hot-search-link">
                                         <c:choose>
-                                            <c:when test="${status.index == 0}">${hot} 🔥</c:when>
-                                            <c:otherwise>${hot}</c:otherwise>
+                                            <c:when test="${status.index == 0}">${fn:escapeXml(hot)} 🔥</c:when>
+                                            <c:otherwise>${fn:escapeXml(hot)}</c:otherwise>
                                         </c:choose>
                                     </a>
                                     <c:if test="${status.index < 4 and status.index < fn:length(hotSearches) - 1}">|</c:if>
@@ -731,7 +732,7 @@
                             <span class="hot-search-label">💡 相关搜索:</span>
                             <c:forEach items="${relatedSearches}" var="related" varStatus="status">
                                 <c:if test="${status.index < 4}">
-                                    <a href="${pageContext.request.contextPath}/product?keyword=${related}" class="hot-search-link">${related}</a>
+                                    <a href="${pageContext.request.contextPath}/product?keyword=${fn:escapeXml(related)}" class="hot-search-link">${fn:escapeXml(related)}</a>
                                     <c:if test="${status.index < 3 and status.index < fn:length(relatedSearches) - 1}">|</c:if>
                                 </c:if>
                             </c:forEach>
@@ -764,8 +765,8 @@
     <div class="container">
         <h2 class="page-title">
             <c:choose>
-                <c:when test="${not empty param.keyword}">搜索结果</c:when>
-                <c:when test="${not empty param.category}">${param.category}</c:when>
+                <c:when test="${not empty param.keyword}">搜索结果: ${fn:escapeXml(safeKeyword.original)}</c:when>
+                <c:when test="${not empty param.category}">${fn:escapeXml(param.category)}</c:when>
                 <c:otherwise>🔥 热门团购推荐</c:otherwise>
             </c:choose>
         </h2>
@@ -775,15 +776,14 @@
                 <c:forEach items="${products}" var="product">
                     <div class="product-card">
                         <div class="product-image">
-                            <c:set var="discount" value="${(1 - product.price.doubleValue()/product.originalPrice.doubleValue()) * 10}" />
-                            <c:if test="${discount >= 3}">
+                            <c:if test="${product.showDiscount}">
                                 <div class="product-discount">
-                                    <fmt:formatNumber value="${discount}" maxFractionDigits="0" />折
+                                    <fmt:formatNumber value="${product.discount}" maxFractionDigits="0" />折
                                 </div>
                             </c:if>
                             <c:choose>
                                 <c:when test="${not empty product.image}">
-                                    <img src="${product.image}" alt="${product.name}">
+                                    <img src="${fn:escapeXml(product.image)}" alt="${fn:escapeXml(product.name)}">
                                 </c:when>
                                 <c:otherwise>
                                     <div style="color: #ccc; font-size: 40px;">📷</div>
@@ -791,7 +791,7 @@
                             </c:choose>
                         </div>
                         <div class="product-info">
-                            <div class="product-name">${product.name}</div>
+                            <div class="product-name">${fn:escapeXml(product.name)}</div>
                             <div class="product-price-row">
                                 <span class="product-price">${product.price}</span>
                                 <span class="product-original">¥${product.originalPrice}</span>
@@ -830,7 +830,8 @@
         (function() {
             var searchInput = document.getElementById('searchInput');
             var searchSuggestions = document.getElementById('searchSuggestions');
-            var searchForm = document.getElementById('searchForm');
+            var clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            var contextPath = '${pageContext.request.contextPath}';
             
             if (!searchInput || !searchSuggestions) {
                 return;
@@ -857,17 +858,25 @@
                     searchSuggestions.classList.remove('active');
                 }
             });
-        })();
-        
-        function searchFor(keyword) {
-            window.location.href = '${pageContext.request.contextPath}/product?keyword=' + encodeURIComponent(keyword);
-        }
-        
-        function clearSearchHistory() {
-            if (confirm('确定要清空搜索历史吗？')) {
-                window.location.href = '${pageContext.request.contextPath}/product?clearHistory=true';
+            
+            searchSuggestions.addEventListener('click', function(e) {
+                var target = e.target;
+                if (target.classList.contains('suggestion-tag')) {
+                    var keyword = target.getAttribute('data-keyword');
+                    if (keyword && keyword.trim()) {
+                        window.location.href = contextPath + '/product?keyword=' + encodeURIComponent(keyword.trim());
+                    }
+                }
+            });
+            
+            if (clearHistoryBtn) {
+                clearHistoryBtn.addEventListener('click', function() {
+                    if (confirm('确定要清空搜索历史吗？')) {
+                        window.location.href = contextPath + '/product?clearHistory=true';
+                    }
+                });
             }
-        }
+        })();
     </script>
 </body>
 </html>

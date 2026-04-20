@@ -1,10 +1,12 @@
 package com.taungou.servlet;
 
 import com.taungou.entity.Product;
-import com.taungou.entity.User;
 import com.taungou.service.ProductService;
 import com.taungou.service.SearchService;
+import com.taungou.util.SecurityUtil;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.servlet.ServletException;
@@ -58,27 +60,68 @@ public class ProductServlet extends HttpServlet {
 
         Map<String, Object> searchRecommendations = searchService.getSearchRecommendations(keyword, session);
         req.setAttribute("searchRecommendations", searchRecommendations);
+        
+        Map<String, Object> safeKeyword = new HashMap<>();
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            safeKeyword.put("original", SecurityUtil.escapeHtml(keyword));
+            safeKeyword.put("sanitized", SecurityUtil.sanitizeKeyword(keyword));
+        } else {
+            safeKeyword.put("original", "");
+            safeKeyword.put("sanitized", "");
+        }
+        req.setAttribute("safeKeyword", safeKeyword);
 
         List<Product> products;
         if (keyword != null && !keyword.trim().isEmpty()) {
+            String sanitizedKeyword = SecurityUtil.sanitizeKeyword(keyword);
             searchService.recordSearch(keyword, session);
-            products = productService.searchByKeyword(keyword);
+            products = productService.searchByKeyword(sanitizedKeyword);
             
             if (products.isEmpty()) {
-                List<Product> recommendedProducts = searchService.getRecommendedProductsForSearch(keyword, 8);
+                List<Product> recommendedProducts = searchService.getRecommendedProductsForSearch(sanitizedKeyword, 8);
                 req.setAttribute("recommendedProducts", recommendedProducts);
             }
         } else if (category != null && !category.trim().isEmpty()) {
-            products = productService.findByCategory(category);
+            String sanitizedCategory = SecurityUtil.sanitizeKeyword(category);
+            products = productService.findByCategory(sanitizedCategory);
             
             if (products.isEmpty()) {
-                List<Product> recommendedProducts = searchService.getRecommendedProductsForSearch(category, 8);
+                List<Product> recommendedProducts = searchService.getRecommendedProductsForSearch(sanitizedCategory, 8);
                 req.setAttribute("recommendedProducts", recommendedProducts);
             }
         } else {
             products = productService.findAll();
         }
-        req.setAttribute("products", products);
+        
+        List<Map<String, Object>> productViews = new ArrayList<>();
+        for (Product product : products) {
+            Map<String, Object> view = new HashMap<>();
+            view.put("id", product.getId());
+            view.put("merchantId", product.getMerchantId());
+            view.put("name", SecurityUtil.escapeHtml(product.getName()));
+            view.put("description", SecurityUtil.escapeHtml(product.getDescription()));
+            view.put("price", product.getPrice());
+            view.put("originalPrice", product.getOriginalPrice());
+            view.put("stock", product.getStock());
+            view.put("sold", product.getSold());
+            view.put("image", SecurityUtil.escapeUrl(product.getImage()));
+            view.put("category", SecurityUtil.escapeHtml(product.getCategory()));
+            view.put("status", product.getStatus());
+            view.put("createTime", product.getCreateTime());
+            view.put("endTime", product.getEndTime());
+            
+            boolean showDiscount = SecurityUtil.isValidDiscount(product.getPrice(), product.getOriginalPrice());
+            view.put("showDiscount", showDiscount);
+            if (showDiscount) {
+                view.put("discount", SecurityUtil.calculateDiscount(product.getPrice(), product.getOriginalPrice()));
+            } else {
+                view.put("discount", 0);
+            }
+            
+            productViews.add(view);
+        }
+        req.setAttribute("products", productViews);
+        
         req.getRequestDispatcher("/index.jsp").forward(req, resp);
     }
 

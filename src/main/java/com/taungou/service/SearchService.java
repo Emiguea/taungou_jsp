@@ -4,6 +4,7 @@ import com.taungou.constant.Constants;
 import com.taungou.dao.ProductDao;
 import com.taungou.dao.ProductDaoImpl;
 import com.taungou.entity.Product;
+import com.taungou.util.SecurityUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,7 +40,7 @@ public class SearchService {
             return;
         }
         
-        String cleanKeyword = keyword.trim().toLowerCase();
+        String cleanKeyword = SecurityUtil.sanitizeKeyword(keyword);
         if (cleanKeyword.length() < 2) {
             return;
         }

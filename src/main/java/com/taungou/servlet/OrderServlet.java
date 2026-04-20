@@ -3,8 +3,10 @@ package com.taungou.servlet;
 import com.taungou.constant.Constants;
 import com.taungou.constant.PageResult;
 import com.taungou.entity.Order;
+import com.taungou.entity.Product;
 import com.taungou.entity.User;
 import com.taungou.service.OrderService;
+import com.taungou.service.RecommendationService;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -12,10 +14,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.List;
 
 @WebServlet("/order")
 public class OrderServlet extends HttpServlet {
     private OrderService orderService = new OrderService();
+    private RecommendationService recommendationService = new RecommendationService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -46,6 +50,13 @@ public class OrderServlet extends HttpServlet {
         req.setAttribute("orders", pageResult.getData());
         req.setAttribute("currentPage", pageNum);
         req.setAttribute("pageSize", pageSize);
+        
+        List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
+        if (recommendedProducts.isEmpty()) {
+            recommendedProducts = recommendationService.getHotProducts(4);
+        }
+        req.setAttribute("recommendedProducts", recommendedProducts);
+        
         req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
     }
 
@@ -99,8 +110,17 @@ public class OrderServlet extends HttpServlet {
             } catch (NumberFormatException e) {
                 req.setAttribute("error", "订单号无效");
             }
-            List<Order> orders = orderService.findByUserId(user.getId());
-            req.setAttribute("orders", orders);
+            int pageNum = Constants.DEFAULT_PAGE_NUM;
+            PageResult<Order> pageResult = orderService.findByUserIdWithPage(user.getId(), pageNum, Constants.PAGE_SIZE);
+            req.setAttribute("pageResult", pageResult);
+            req.setAttribute("orders", pageResult.getData());
+            
+            List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
+            if (recommendedProducts.isEmpty()) {
+                recommendedProducts = recommendationService.getHotProducts(4);
+            }
+            req.setAttribute("recommendedProducts", recommendedProducts);
+            
             req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
         } else if ("cancel".equals(action)) {
             String orderIdStr = req.getParameter("orderId");
@@ -115,8 +135,17 @@ public class OrderServlet extends HttpServlet {
             } catch (NumberFormatException e) {
                 req.setAttribute("error", "订单号无效");
             }
-            List<Order> orders = orderService.findByUserId(user.getId());
-            req.setAttribute("orders", orders);
+            int pageNum = Constants.DEFAULT_PAGE_NUM;
+            PageResult<Order> pageResult = orderService.findByUserIdWithPage(user.getId(), pageNum, Constants.PAGE_SIZE);
+            req.setAttribute("pageResult", pageResult);
+            req.setAttribute("orders", pageResult.getData());
+            
+            List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
+            if (recommendedProducts.isEmpty()) {
+                recommendedProducts = recommendationService.getHotProducts(4);
+            }
+            req.setAttribute("recommendedProducts", recommendedProducts);
+            
             req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
         } else if ("complete".equals(action)) {
             String orderIdStr = req.getParameter("orderId");
@@ -131,8 +160,17 @@ public class OrderServlet extends HttpServlet {
             } catch (NumberFormatException e) {
                 req.setAttribute("error", "订单号无效");
             }
-            List<Order> orders = orderService.findByUserId(user.getId());
-            req.setAttribute("orders", orders);
+            int pageNum = Constants.DEFAULT_PAGE_NUM;
+            PageResult<Order> pageResult = orderService.findByUserIdWithPage(user.getId(), pageNum, Constants.PAGE_SIZE);
+            req.setAttribute("pageResult", pageResult);
+            req.setAttribute("orders", pageResult.getData());
+            
+            List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
+            if (recommendedProducts.isEmpty()) {
+                recommendedProducts = recommendationService.getHotProducts(4);
+            }
+            req.setAttribute("recommendedProducts", recommendedProducts);
+            
             req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
         } else {
             doGet(req, resp);

@@ -580,6 +580,163 @@
         .action-form {
             display: inline;
         }
+
+        .recommendation-section {
+            margin-top: 30px;
+        }
+
+        .recommendation-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .recommendation-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .recommendation-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: linear-gradient(180deg, #ff5000, #ff6b81);
+            border-radius: 2px;
+        }
+
+        .recommendation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .recommendation-card {
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .recommendation-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .recommendation-image {
+            height: 180px;
+            background: linear-gradient(135deg, #f5f5f5, #e8e8e8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .recommendation-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .recommendation-card:hover .recommendation-image img {
+            transform: scale(1.05);
+        }
+
+        .recommendation-discount {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: linear-gradient(135deg, #ff5000, #ff6b81);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .recommendation-info {
+            padding: 14px;
+        }
+
+        .recommendation-name {
+            font-size: 14px;
+            color: #333;
+            line-height: 1.5;
+            margin-bottom: 10px;
+            height: 42px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .recommendation-price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .recommendation-price {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ff5000;
+        }
+
+        .recommendation-price::before {
+            content: '¥';
+            font-size: 12px;
+        }
+
+        .recommendation-original {
+            font-size: 12px;
+            color: #999;
+            text-decoration: line-through;
+        }
+
+        .recommendation-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 10px;
+            border-top: 1px solid #f5f5f5;
+            font-size: 12px;
+            color: #999;
+        }
+
+        .recommendation-sold {
+            color: #ff5000;
+            font-weight: 500;
+        }
+
+        .recommendation-btn {
+            display: block;
+            text-align: center;
+            padding: 10px;
+            background: linear-gradient(135deg, #ff5000, #ff6b81);
+            color: #fff;
+            border-radius: 0 0 12px 12px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .recommendation-btn:hover {
+            background: linear-gradient(135deg, #ff6b81, #ff5000);
+            color: #fff;
+        }
+
+        .recommendation-empty {
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -782,6 +939,51 @@
                 <div class="empty-icon">📋</div>
                 <div class="empty-text">您还没有任何订单哦~</div>
                 <a href="${pageContext.request.contextPath}/index.jsp" class="btn btn-primary btn-large">去逛逛</a>
+            </div>
+        </c:if>
+
+        <c:if test="${not empty recommendedProducts}">
+            <div class="recommendation-section">
+                <div class="recommendation-header">
+                    <h3 class="recommendation-title">
+                        <span>猜你喜欢</span>
+                        <span style="font-size:12px; color:#999; font-weight:normal;">根据您的购物偏好推荐</span>
+                    </h3>
+                </div>
+                <div class="recommendation-grid">
+                    <c:forEach items="${recommendedProducts}" var="product">
+                        <a href="${pageContext.request.contextPath}/product?id=${product.id}" class="recommendation-card">
+                            <div class="recommendation-image">
+                                <c:set var="discount" value="${(1 - product.price.doubleValue()/product.originalPrice.doubleValue()) * 10}" />
+                                <c:if test="${discount >= 3}">
+                                    <div class="recommendation-discount">
+                                        <fmt:formatNumber value="${discount}" maxFractionDigits="0" />折
+                                    </div>
+                                </c:if>
+                                <c:choose>
+                                    <c:when test="${not empty product.image}">
+                                        <img src="${product.image}" alt="${product.name}">
+                                    </c:when>
+                                    <c:otherwise>
+                                        <div style="color: #ccc; font-size: 40px;">📷</div>
+                                    </c:otherwise>
+                                </c:choose>
+                            </div>
+                            <div class="recommendation-info">
+                                <div class="recommendation-name">${product.name}</div>
+                                <div class="recommendation-price-row">
+                                    <span class="recommendation-price">${product.price}</span>
+                                    <span class="recommendation-original">¥${product.originalPrice}</span>
+                                </div>
+                                <div class="recommendation-stats">
+                                    <span class="recommendation-sold">已售 ${product.sold} 件</span>
+                                    <span>库存 ${product.stock}</span>
+                                </div>
+                            </div>
+                            <div class="recommendation-btn">立即抢购</div>
+                        </a>
+                    </c:forEach>
+                </div>
             </div>
         </c:if>
     </div>

@@ -422,6 +422,177 @@
             background: #fff3e0 !important;
             color: #ff5000 !important;
         }
+
+        .search-dropdown {
+            position: relative;
+        }
+
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid #eee;
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .search-suggestions.active {
+            display: block;
+        }
+
+        .suggestion-group {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .suggestion-group:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-title {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clear-history-btn {
+            color: #666;
+            font-size: 12px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .clear-history-btn:hover {
+            color: #ff5000;
+        }
+
+        .suggestion-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .suggestion-tag {
+            display: inline-block;
+            padding: 6px 14px;
+            background: #f8f8f8;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+
+        .suggestion-tag:hover {
+            background: #fff3e0;
+            color: #ff5000;
+            border-color: #ff5000;
+        }
+
+        .suggestion-tag.hot {
+            background: linear-gradient(135deg, #fff3e0, #ffe0e0);
+            color: #ff5000;
+            font-weight: 500;
+        }
+
+        .suggestion-tag.history {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .suggestion-tag.related {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .search-box {
+            position: relative;
+            display: flex;
+            border: 2px solid #ff5000;
+            border-radius: 25px;
+            overflow: visible;
+            background: #fff;
+            z-index: 100;
+        }
+
+        .hot-search-bar {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hot-search-label {
+            font-size: 12px;
+            color: #ff5000;
+            font-weight: 500;
+        }
+
+        .hot-search-link {
+            font-size: 12px;
+            color: #666;
+            transition: color 0.3s;
+        }
+
+        .hot-search-link:hover {
+            color: #ff5000;
+        }
+
+        .search-results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .related-searches {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .related-search-item {
+            padding: 6px 14px;
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .related-search-item:hover {
+            border-color: #ff5000;
+            color: #ff5000;
+        }
+
+        .recommended-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .recommended-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: linear-gradient(180deg, #ff5000, #ff6b81);
+            border-radius: 2px;
+        }
     </style>
 </head>
 <body>
@@ -472,11 +643,100 @@
         <div class="container">
             <div class="logo">团购网</div>
             <div class="search-wrapper">
-                <div class="search-box">
-                    <form action="${pageContext.request.contextPath}/product" method="get" style="display: flex; width: 100%;">
-                        <input type="text" name="keyword" placeholder="搜索团购商品、商家...">
-                        <button type="submit">搜索</button>
-                    </form>
+                <div class="search-dropdown">
+                    <div class="search-box">
+                        <form action="${pageContext.request.contextPath}/product" method="get" style="display: flex; width: 100%;" id="searchForm">
+                            <input type="text" name="keyword" placeholder="搜索团购商品、商家..." id="searchInput" value="${param.keyword}" autocomplete="off">
+                            <button type="submit">搜索</button>
+                        </form>
+                    </div>
+                    
+                    <div class="search-suggestions" id="searchSuggestions">
+                        <c:if test="${not empty searchRecommendations}">
+                            <c:set var="hotSearches" value="${searchRecommendations.hotSearches}" />
+                            <c:set var="searchHistory" value="${searchRecommendations.searchHistory}" />
+                            <c:set var="relatedSearches" value="${searchRecommendations.relatedSearches}" />
+                            
+                            <c:if test="${not empty relatedSearches}">
+                                <div class="suggestion-group">
+                                    <div class="suggestion-title">
+                                        <span>🔍 相关搜索</span>
+                                    </div>
+                                    <div class="suggestion-tags">
+                                        <c:forEach items="${relatedSearches}" var="related" varStatus="status">
+                                            <c:if test="${status.index < 6}">
+                                                <span class="suggestion-tag related" onclick="searchFor('${related}')">${related}</span>
+                                            </c:if>
+                                        </c:forEach>
+                                    </div>
+                                </div>
+                            </c:if>
+                            
+                            <c:if test="${not empty searchHistory}">
+                                <div class="suggestion-group">
+                                    <div class="suggestion-title">
+                                        <span>📋 搜索历史</span>
+                                        <span class="clear-history-btn" onclick="clearSearchHistory()">清空历史</span>
+                                    </div>
+                                    <div class="suggestion-tags">
+                                        <c:forEach items="${searchHistory}" var="history" varStatus="status">
+                                            <c:if test="${status.index < 8}">
+                                                <span class="suggestion-tag history" onclick="searchFor('${history}')">${history}</span>
+                                            </c:if>
+                                        </c:forEach>
+                                    </div>
+                                </div>
+                            </c:if>
+                            
+                            <c:if test="${not empty hotSearches}">
+                                <div class="suggestion-group">
+                                    <div class="suggestion-title">
+                                        <span>🔥 热门搜索</span>
+                                    </div>
+                                    <div class="suggestion-tags">
+                                        <c:forEach items="${hotSearches}" var="hot" varStatus="status">
+                                            <c:if test="${status.index < 8}">
+                                                <span class="suggestion-tag hot" onclick="searchFor('${hot}')">${hot}</span>
+                                            </c:if>
+                                        </c:forEach>
+                                    </div>
+                                </div>
+                            </c:if>
+                        </c:if>
+                    </div>
+                </div>
+                
+                <div class="hot-search-bar">
+                    <c:if test="${empty param.keyword and not empty searchRecommendations}">
+                        <c:set var="hotSearches" value="${searchRecommendations.hotSearches}" />
+                        <c:if test="${not empty hotSearches}">
+                            <span class="hot-search-label">🔥 热搜:</span>
+                            <c:forEach items="${hotSearches}" var="hot" varStatus="status">
+                                <c:if test="${status.index < 5}">
+                                    <a href="${pageContext.request.contextPath}/product?keyword=${hot}" class="hot-search-link">
+                                        <c:choose>
+                                            <c:when test="${status.index == 0}">${hot} 🔥</c:when>
+                                            <c:otherwise>${hot}</c:otherwise>
+                                        </c:choose>
+                                    </a>
+                                    <c:if test="${status.index < 4 and status.index < fn:length(hotSearches) - 1}">|</c:if>
+                                </c:if>
+                            </c:forEach>
+                        </c:if>
+                    </c:if>
+                    
+                    <c:if test="${not empty param.keyword}">
+                        <c:set var="relatedSearches" value="${searchRecommendations.relatedSearches}" />
+                        <c:if test="${not empty relatedSearches}">
+                            <span class="hot-search-label">💡 相关搜索:</span>
+                            <c:forEach items="${relatedSearches}" var="related" varStatus="status">
+                                <c:if test="${status.index < 4}">
+                                    <a href="${pageContext.request.contextPath}/product?keyword=${related}" class="hot-search-link">${related}</a>
+                                    <c:if test="${status.index < 3 and status.index < fn:length(relatedSearches) - 1}">|</c:if>
+                                </c:if>
+                            </c:forEach>
+                        </c:if>
+                    </c:if>
                 </div>
             </div>
             <div class="user-actions">
@@ -565,5 +825,49 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function() {
+            var searchInput = document.getElementById('searchInput');
+            var searchSuggestions = document.getElementById('searchSuggestions');
+            var searchForm = document.getElementById('searchForm');
+            
+            if (!searchInput || !searchSuggestions) {
+                return;
+            }
+            
+            var hasSuggestions = searchSuggestions.querySelector('.suggestion-group') !== null;
+            
+            searchInput.addEventListener('focus', function() {
+                if (hasSuggestions) {
+                    searchSuggestions.classList.add('active');
+                }
+            });
+            
+            searchInput.addEventListener('input', function() {
+                if (this.value.trim().length > 0) {
+                    if (hasSuggestions) {
+                        searchSuggestions.classList.add('active');
+                    }
+                }
+            });
+            
+            document.addEventListener('click', function(e) {
+                if (!searchSuggestions.contains(e.target) && e.target !== searchInput) {
+                    searchSuggestions.classList.remove('active');
+                }
+            });
+        })();
+        
+        function searchFor(keyword) {
+            window.location.href = '${pageContext.request.contextPath}/product?keyword=' + encodeURIComponent(keyword);
+        }
+        
+        function clearSearchHistory() {
+            if (confirm('确定要清空搜索历史吗？')) {
+                window.location.href = '${pageContext.request.contextPath}/product?clearHistory=true';
+            }
+        }
+    </script>
 </body>
 </html>

@@ -104,7 +104,11 @@ public class ProductServlet extends HttpServlet {
             view.put("originalPrice", product.getOriginalPrice());
             view.put("stock", product.getStock());
             view.put("sold", product.getSold());
-            view.put("image", SecurityUtil.escapeUrl(product.getImage()));
+            
+            String safeImageUrl = SecurityUtil.sanitizeImageUrl(product.getImage());
+            view.put("image", safeImageUrl);
+            view.put("hasValidImage", !safeImageUrl.isEmpty());
+            
             view.put("category", SecurityUtil.escapeHtml(product.getCategory()));
             view.put("status", product.getStatus());
             view.put("createTime", product.getCreateTime());

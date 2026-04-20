@@ -782,7 +782,7 @@
                                 </div>
                             </c:if>
                             <c:choose>
-                                <c:when test="${not empty product.image}">
+                                <c:when test="${product.hasValidImage and not empty product.image}">
                                     <img src="${fn:escapeXml(product.image)}" alt="${fn:escapeXml(product.name)}">
                                 </c:when>
                                 <c:otherwise>

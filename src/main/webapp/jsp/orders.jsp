@@ -1,6 +1,7 @@
 <%@ page language="java" contentType="text/html;charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt"%>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -954,15 +955,14 @@
                     <c:forEach items="${recommendedProducts}" var="product">
                         <a href="${pageContext.request.contextPath}/product?id=${product.id}" class="recommendation-card">
                             <div class="recommendation-image">
-                                <c:set var="discount" value="${(1 - product.price.doubleValue()/product.originalPrice.doubleValue()) * 10}" />
-                                <c:if test="${discount >= 3}">
+                                <c:if test="${product.showDiscount}">
                                     <div class="recommendation-discount">
-                                        <fmt:formatNumber value="${discount}" maxFractionDigits="0" />折
+                                        ${product.discountPercent}折
                                     </div>
                                 </c:if>
                                 <c:choose>
-                                    <c:when test="${not empty product.image}">
-                                        <img src="${product.image}" alt="${product.name}">
+                                    <c:when test="${product.hasValidImage and not empty product.image}">
+                                        <img src="${fn:escapeXml(product.image)}" alt="${product.name}">
                                     </c:when>
                                     <c:otherwise>
                                         <div style="color: #ccc; font-size: 40px;">📷</div>

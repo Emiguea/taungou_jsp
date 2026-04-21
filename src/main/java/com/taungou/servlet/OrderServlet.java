@@ -7,14 +7,19 @@ import com.taungou.entity.Product;
 import com.taungou.entity.User;
 import com.taungou.service.OrderService;
 import com.taungou.service.RecommendationService;
+import com.taungou.util.SecurityUtil;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
-import java.io.IOException;
-import java.util.List;
 
 @WebServlet("/order")
 public class OrderServlet extends HttpServlet {
@@ -51,11 +56,8 @@ public class OrderServlet extends HttpServlet {
         req.setAttribute("currentPage", pageNum);
         req.setAttribute("pageSize", pageSize);
         
-        List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
-        if (recommendedProducts.isEmpty()) {
-            recommendedProducts = recommendationService.getHotProducts(4);
-        }
-        req.setAttribute("recommendedProducts", recommendedProducts);
+        List<Map<String, Object>> recommendedProductViews = getSafeRecommendedProducts(user.getId());
+        req.setAttribute("recommendedProducts", recommendedProductViews);
         
         req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
     }
@@ -115,11 +117,8 @@ public class OrderServlet extends HttpServlet {
             req.setAttribute("pageResult", pageResult);
             req.setAttribute("orders", pageResult.getData());
             
-            List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
-            if (recommendedProducts.isEmpty()) {
-                recommendedProducts = recommendationService.getHotProducts(4);
-            }
-            req.setAttribute("recommendedProducts", recommendedProducts);
+            List<Map<String, Object>> recommendedProductViews = getSafeRecommendedProducts(user.getId());
+            req.setAttribute("recommendedProducts", recommendedProductViews);
             
             req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
         } else if ("cancel".equals(action)) {
@@ -140,11 +139,8 @@ public class OrderServlet extends HttpServlet {
             req.setAttribute("pageResult", pageResult);
             req.setAttribute("orders", pageResult.getData());
             
-            List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
-            if (recommendedProducts.isEmpty()) {
-                recommendedProducts = recommendationService.getHotProducts(4);
-            }
-            req.setAttribute("recommendedProducts", recommendedProducts);
+            List<Map<String, Object>> recommendedProductViews = getSafeRecommendedProducts(user.getId());
+            req.setAttribute("recommendedProducts", recommendedProductViews);
             
             req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
         } else if ("complete".equals(action)) {
@@ -165,15 +161,64 @@ public class OrderServlet extends HttpServlet {
             req.setAttribute("pageResult", pageResult);
             req.setAttribute("orders", pageResult.getData());
             
-            List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(user.getId());
-            if (recommendedProducts.isEmpty()) {
-                recommendedProducts = recommendationService.getHotProducts(4);
-            }
-            req.setAttribute("recommendedProducts", recommendedProducts);
+            List<Map<String, Object>> recommendedProductViews = getSafeRecommendedProducts(user.getId());
+            req.setAttribute("recommendedProducts", recommendedProductViews);
             
             req.getRequestDispatcher("/jsp/orders.jsp").forward(req, resp);
         } else {
             doGet(req, resp);
         }
+    }
+    
+    private List<Map<String, Object>> getSafeRecommendedProducts(int userId) {
+        List<Product> recommendedProducts = recommendationService.getRecommendationsForUser(userId);
+        if (recommendedProducts.isEmpty()) {
+            recommendedProducts = recommendationService.getHotProducts(4);
+        }
+        
+        List<Map<String, Object>> productViews = new ArrayList<>();
+        for (Product product : recommendedProducts) {
+            productViews.add(createSafeProductView(product));
+        }
+        return productViews;
+    }
+    
+    private Map<String, Object> createSafeProductView(Product product) {
+        Map<String, Object> view = new HashMap<>();
+        
+        view.put("id", product.getId());
+        view.put("merchantId", product.getMerchantId());
+        
+        view.put("name", SecurityUtil.escapeHtml(product.getName()));
+        view.put("description", SecurityUtil.escapeHtml(product.getDescription()));
+        
+        view.put("price", product.getPrice());
+        view.put("originalPrice", product.getOriginalPrice());
+        
+        view.put("stock", product.getStock());
+        view.put("sold", product.getSold());
+        
+        String safeImageUrl = SecurityUtil.sanitizeImageUrl(product.getImage());
+        view.put("image", safeImageUrl);
+        view.put("hasValidImage", !safeImageUrl.isEmpty());
+        
+        view.put("category", SecurityUtil.escapeHtml(product.getCategory()));
+        view.put("categoryRaw", product.getCategory());
+        
+        view.put("status", product.getStatus());
+        view.put("createTime", product.getCreateTime());
+        view.put("endTime", product.getEndTime());
+        
+        boolean showDiscount = SecurityUtil.isValidDiscount(product.getPrice(), product.getOriginalPrice());
+        view.put("showDiscount", showDiscount);
+        
+        BigDecimal discount = BigDecimal.ZERO;
+        if (showDiscount) {
+            discount = SecurityUtil.calculateDiscount(product.getPrice(), product.getOriginalPrice());
+        }
+        view.put("discount", discount);
+        view.put("discountPercent", discount.intValue());
+        
+        return view;
     }
 }

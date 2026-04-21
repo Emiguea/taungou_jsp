@@ -5,6 +5,7 @@ import com.taungou.service.ProductService;
 import com.taungou.service.SearchService;
 import com.taungou.util.SecurityUtil;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,10 +43,15 @@ public class ProductServlet extends HttpServlet {
                 int id = Integer.parseInt(idStr);
                 Product product = productService.findById(id);
                 if (product != null && product.getStatus() == 1) {
-                    req.setAttribute("product", product);
+                    Map<String, Object> productView = createProductView(product);
+                    req.setAttribute("product", productView);
                     
+                    List<Map<String, Object>> relatedProductViews = new ArrayList<>();
                     List<Product> relatedProducts = searchService.getRecommendedProductsForSearch(product.getCategory(), 4);
-                    req.setAttribute("relatedProducts", relatedProducts);
+                    for (Product relatedProduct : relatedProducts) {
+                        relatedProductViews.add(createProductView(relatedProduct));
+                    }
+                    req.setAttribute("relatedProducts", relatedProductViews);
                     
                     req.getRequestDispatcher("/jsp/product_detail.jsp").forward(req, resp);
                 } else {
@@ -78,16 +84,24 @@ public class ProductServlet extends HttpServlet {
             products = productService.searchByKeyword(sanitizedKeyword);
             
             if (products.isEmpty()) {
+                List<Map<String, Object>> recommendedViews = new ArrayList<>();
                 List<Product> recommendedProducts = searchService.getRecommendedProductsForSearch(sanitizedKeyword, 8);
-                req.setAttribute("recommendedProducts", recommendedProducts);
+                for (Product p : recommendedProducts) {
+                    recommendedViews.add(createProductView(p));
+                }
+                req.setAttribute("recommendedProducts", recommendedViews);
             }
         } else if (category != null && !category.trim().isEmpty()) {
             String sanitizedCategory = SecurityUtil.sanitizeKeyword(category);
             products = productService.findByCategory(sanitizedCategory);
             
             if (products.isEmpty()) {
+                List<Map<String, Object>> recommendedViews = new ArrayList<>();
                 List<Product> recommendedProducts = searchService.getRecommendedProductsForSearch(sanitizedCategory, 8);
-                req.setAttribute("recommendedProducts", recommendedProducts);
+                for (Product p : recommendedProducts) {
+                    recommendedViews.add(createProductView(p));
+                }
+                req.setAttribute("recommendedProducts", recommendedViews);
             }
         } else {
             products = productService.findAll();
@@ -95,34 +109,7 @@ public class ProductServlet extends HttpServlet {
         
         List<Map<String, Object>> productViews = new ArrayList<>();
         for (Product product : products) {
-            Map<String, Object> view = new HashMap<>();
-            view.put("id", product.getId());
-            view.put("merchantId", product.getMerchantId());
-            view.put("name", SecurityUtil.escapeHtml(product.getName()));
-            view.put("description", SecurityUtil.escapeHtml(product.getDescription()));
-            view.put("price", product.getPrice());
-            view.put("originalPrice", product.getOriginalPrice());
-            view.put("stock", product.getStock());
-            view.put("sold", product.getSold());
-            
-            String safeImageUrl = SecurityUtil.sanitizeImageUrl(product.getImage());
-            view.put("image", safeImageUrl);
-            view.put("hasValidImage", !safeImageUrl.isEmpty());
-            
-            view.put("category", SecurityUtil.escapeHtml(product.getCategory()));
-            view.put("status", product.getStatus());
-            view.put("createTime", product.getCreateTime());
-            view.put("endTime", product.getEndTime());
-            
-            boolean showDiscount = SecurityUtil.isValidDiscount(product.getPrice(), product.getOriginalPrice());
-            view.put("showDiscount", showDiscount);
-            if (showDiscount) {
-                view.put("discount", SecurityUtil.calculateDiscount(product.getPrice(), product.getOriginalPrice()));
-            } else {
-                view.put("discount", 0);
-            }
-            
-            productViews.add(view);
+            productViews.add(createProductView(product));
         }
         req.setAttribute("products", productViews);
         
@@ -132,5 +119,44 @@ public class ProductServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         doGet(req, resp);
+    }
+    
+    private Map<String, Object> createProductView(Product product) {
+        Map<String, Object> view = new HashMap<>();
+        
+        view.put("id", product.getId());
+        view.put("merchantId", product.getMerchantId());
+        
+        view.put("name", SecurityUtil.escapeHtml(product.getName()));
+        view.put("description", SecurityUtil.escapeHtml(product.getDescription()));
+        
+        view.put("price", product.getPrice());
+        view.put("originalPrice", product.getOriginalPrice());
+        
+        view.put("stock", product.getStock());
+        view.put("sold", product.getSold());
+        
+        String safeImageUrl = SecurityUtil.sanitizeImageUrl(product.getImage());
+        view.put("image", safeImageUrl);
+        view.put("hasValidImage", !safeImageUrl.isEmpty());
+        
+        view.put("category", SecurityUtil.escapeHtml(product.getCategory()));
+        view.put("categoryRaw", product.getCategory());
+        
+        view.put("status", product.getStatus());
+        view.put("createTime", product.getCreateTime());
+        view.put("endTime", product.getEndTime());
+        
+        boolean showDiscount = SecurityUtil.isValidDiscount(product.getPrice(), product.getOriginalPrice());
+        view.put("showDiscount", showDiscount);
+        
+        BigDecimal discount = BigDecimal.ZERO;
+        if (showDiscount) {
+            discount = SecurityUtil.calculateDiscount(product.getPrice(), product.getOriginalPrice());
+        }
+        view.put("discount", discount);
+        view.put("discountPercent", discount.intValue());
+        
+        return view;
     }
 }

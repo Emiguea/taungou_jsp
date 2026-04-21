@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html;charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -560,8 +561,8 @@
             <a href="${pageContext.request.contextPath}/index.jsp">首页</a>
             <c:if test="${not empty product}">
                 <span> / </span>
-                <c:if test="${not empty product.category}">
-                    <a href="${pageContext.request.contextPath}/product?category=${product.category}">${product.category}</a>
+                <c:if test="${not empty product.categoryRaw}">
+                    <a href="${pageContext.request.contextPath}/product?category=${fn:escapeXml(product.categoryRaw)}">${product.category}</a>
                     <span> / </span>
                 </c:if>
                 <span>商品详情</span>
@@ -572,7 +573,7 @@
             <c:if test="${not empty error}">
                 <div class="error-msg">
                     <span>⚠️</span>
-                    ${error}
+                    ${fn:escapeXml(error)}
                 </div>
             </c:if>
 
@@ -581,8 +582,8 @@
                     <div class="product-gallery">
                         <div class="product-image-main">
                             <c:choose>
-                                <c:when test="${not empty product.image}">
-                                    <img src="${product.image}" alt="${product.name}">
+                                <c:when test="${product.hasValidImage and not empty product.image}">
+                                    <img src="${fn:escapeXml(product.image)}" alt="${product.name}">
                                 </c:when>
                                 <c:otherwise>
                                     <div class="product-image-placeholder">📷</div>
@@ -600,10 +601,9 @@
                                 <span class="price-label">团购价</span>
                                 <span class="current-price">${product.price}</span>
                                 <span class="original-price">¥${product.originalPrice}</span>
-                                <c:if test="${product.originalPrice > product.price}">
-                                    <c:set var="discount" value="${(1 - product.price.doubleValue()/product.originalPrice.doubleValue()) * 10}" />
+                                <c:if test="${product.showDiscount}">
                                     <span class="discount-badge">
-                                        <fmt:formatNumber value="${discount}" maxFractionDigits="0" />折
+                                        ${product.discountPercent}折
                                     </span>
                                 </c:if>
                             </div>
